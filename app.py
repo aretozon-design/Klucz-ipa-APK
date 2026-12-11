@@ -22,14 +22,18 @@ app.secret_key = (os.environ.get("SECRET_KEY") or "").strip() or os.urandom(32)
 # Kluczowe na Renderze: odczytuje prawdziwe IP klienta z nagłówka X-Forwarded-For
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-# Konfiguracja Supabase i linku do pliku IPA
+# Konfiguracja Supabase i linku do pliku APK (z zapasowym fallbackiem na IPA_DOWNLOAD_URL)
 SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip()
 SUPABASE_KEY = (
     os.environ.get("SUPABASE_SECRET_KEY")
     or os.environ.get("SUPABASE_KEY")
     or ""
 ).strip()
-IPA_DOWNLOAD_URL = (os.environ.get("IPA_DOWNLOAD_URL") or "").strip()
+APK_DOWNLOAD_URL = (
+    os.environ.get("APK_DOWNLOAD_URL")
+    or os.environ.get("IPA_DOWNLOAD_URL")
+    or ""
+).strip()
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
@@ -73,7 +77,7 @@ HTML_TEMPLATE = """
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EeveeSpotify — Pobieranie IPA</title>
+  <title>EeveeAccess — Pobieranie APK</title>
   <style>
     :root {
       --bg: #020603;
@@ -566,7 +570,7 @@ HTML_TEMPLATE = """
         <span class="pill-dot"></span>
         JEDNORAZOWY KLUCZ
       </div>
-      <div class="pill-right">IOS · IPA</div>
+      <div class="pill-right">ANDROID · APK</div>
     </div>
 
     <div class="brand-row">
@@ -578,8 +582,8 @@ HTML_TEMPLATE = """
         </svg>
       </div>
       <div>
-        <div class="brand-title">EeveeSpotify</div>
-        <div class="brand-sub">Wpisz klucz, aby odblokować pobieranie IPA</div>
+        <div class="brand-title">EeveeAccess</div>
+        <div class="brand-sub">Wpisz klucz, aby odblokować pobieranie APK</div>
       </div>
     </div>
 
@@ -610,7 +614,7 @@ HTML_TEMPLATE = """
         required
       />
 
-      <button type="submit" class="submit-btn" id="submitBtn">Pobierz plik IPA</button>
+      <button type="submit" class="submit-btn" id="submitBtn">Pobierz plik APK</button>
     </form>
 
     {% if flashes %}
@@ -623,7 +627,7 @@ HTML_TEMPLATE = """
       <div class="alert success">
         Klucz zatwierdzony! Jeśli pobieranie nie ruszyło automatycznie:
         <br />
-        <a class="dl-btn" href="{{ download_url }}" rel="noopener noreferrer">Pobierz plik IPA</a>
+        <a class="dl-btn" href="{{ download_url }}" rel="noopener noreferrer">Pobierz plik APK</a>
       </div>
       <script>
         window.location.href = {{ download_url | tojson }};
@@ -636,7 +640,7 @@ HTML_TEMPLATE = """
         <div class="tile-sub">Klucz imienny</div>
       </div>
       <div class="tile">
-        <div class="tile-title">IPA iOS</div>
+        <div class="tile-title">APK Android</div>
         <div class="tile-sub">Pełna paczka</div>
       </div>
       <div class="tile">
@@ -682,7 +686,7 @@ HTML_TEMPLATE = """
 @limiter.limit("20 per minute")
 def index():
     download_url = (request.args.get("dl") or "").strip()
-    if download_url and download_url != IPA_DOWNLOAD_URL:
+    if download_url and download_url != APK_DOWNLOAD_URL:
         download_url = None
     return render_template_string(HTML_TEMPLATE, download_url=download_url)
 
@@ -737,8 +741,8 @@ def verify_key():
             flash("Ten klucz został właśnie wykorzystany.", "error")
             return redirect(url_for("index"))
 
-        # 3. Przekierowanie PRG na link IPA
-        return redirect(url_for("index", dl=IPA_DOWNLOAD_URL))
+        # 3. Przekierowanie PRG na link APK
+        return redirect(url_for("index", dl=APK_DOWNLOAD_URL))
 
     except Exception as exc:
         app.logger.exception("Błąd weryfikacji klucza w Supabase: %s", exc)
