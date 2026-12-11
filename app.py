@@ -67,7 +67,7 @@ def add_security_headers(response):
 
 @app.errorhandler(429)
 def ratelimit_handler(e):
-    flash("Za dużo prób w krótkim czasie. Odczekaj minutę i spróbuj ponownie.", "error")
+    flash("Zbyt wiele prób w krótkim czasie. Odczekaj chwilę i spróbuj ponownie.", "error")
     return render_template_string(HTML_TEMPLATE, download_url=None), 429
 
 
@@ -77,7 +77,7 @@ HTML_TEMPLATE = """
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EeveeAccess — Pobieranie APK</title>
+  <title>EeveeAccess — Strefa pobierania APK</title>
   <style>
     :root {
       --bg: #020603;
@@ -568,7 +568,7 @@ HTML_TEMPLATE = """
     <div class="top-bar">
       <div class="pill-left">
         <span class="pill-dot"></span>
-        JEDNORAZOWY KLUCZ
+        DOSTĘP JEDNORAZOWY
       </div>
       <div class="pill-right">ANDROID · APK</div>
     </div>
@@ -583,7 +583,7 @@ HTML_TEMPLATE = """
       </div>
       <div>
         <div class="brand-title">EeveeAccess</div>
-        <div class="brand-sub">Wpisz klucz, aby odblokować pobieranie APK</div>
+        <div class="brand-sub">Podaj klucz, aby odblokować plik APK</div>
       </div>
     </div>
 
@@ -600,7 +600,7 @@ HTML_TEMPLATE = """
 
     <form method="POST" action="/" id="keyForm">
       <div class="meta-row">
-        <label for="accessKey">KLUCZ DOSTĘPU</label>
+        <label for="accessKey">KOD AUTORYZACJI</label>
         <span class="meta-count" id="charCount">0/12</span>
       </div>
 
@@ -609,7 +609,7 @@ HTML_TEMPLATE = """
         name="access_key"
         id="accessKey"
         maxlength="12"
-        placeholder="Wklej 12-znakowy klucz"
+        placeholder="Wpisz 12-znakowy kod"
         autocomplete="off"
         required
       />
@@ -625,7 +625,7 @@ HTML_TEMPLATE = """
 
     {% if download_url %}
       <div class="alert success">
-        Klucz zatwierdzony! Jeśli pobieranie nie ruszyło automatycznie:
+        Kod poprawny! Jeśli pobieranie nie ruszyło od razu:
         <br />
         <a class="dl-btn" href="{{ download_url }}" rel="noopener noreferrer">Pobierz plik APK</a>
       </div>
@@ -636,16 +636,16 @@ HTML_TEMPLATE = """
 
     <div class="tiles">
       <div class="tile">
-        <div class="tile-title">1x Użycie</div>
-        <div class="tile-sub">Klucz imienny</div>
+        <div class="tile-title">1x Klucz</div>
+        <div class="tile-sub">Jednorazowy</div>
       </div>
       <div class="tile">
-        <div class="tile-title">APK Android</div>
-        <div class="tile-sub">Pełna paczka</div>
+        <div class="tile-title">APK</div>
+        <div class="tile-sub">Na Androida</div>
       </div>
       <div class="tile">
-        <div class="tile-title">Direct</div>
-        <div class="tile-sub">Szybki start</div>
+        <div class="tile-title">Szybko</div>
+        <div class="tile-sub">Bez czekania</div>
       </div>
     </div>
   </div>
@@ -673,7 +673,7 @@ HTML_TEMPLATE = """
 
     form.addEventListener("submit", () => {
       btn.disabled = true;
-      btn.textContent = "Sprawdzanie klucza...";
+      btn.textContent = "Weryfikacja kodu...";
       waveBox.classList.add("active");
     });
   </script>
@@ -697,7 +697,7 @@ def verify_key():
     raw_key = request.form.get("access_key", "").strip().upper()
 
     if not re.fullmatch(r"[A-Z0-9]{12}", raw_key):
-        flash("Nieprawidłowy format klucza. Wymagane 12 znaków alfanumerycznych.", "error")
+        flash("Niepoprawny kod. Wpisz dokładnie 12 znaków (litery lub cyfry).", "error")
         return redirect(url_for("index"))
 
     try:
@@ -711,7 +711,7 @@ def verify_key():
         )
 
         if not res.data:
-            flash("Podany klucz nie istnieje.", "error")
+            flash("Nie znaleziono takiego kodu w bazie.", "error")
             return redirect(url_for("index"))
 
         row = res.data[0]
@@ -719,7 +719,7 @@ def verify_key():
         status_val = (row.get("status_label") or "").strip().upper()
 
         if _is_truthy(row.get("used")) or status_val.startswith("USED"):
-            flash("Ten klucz został już wykorzystany.", "error")
+            flash("Ten kod został już wcześniej użyty.", "error")
             return redirect(url_for("index"))
 
         # 2. Atomowy update po kolumnie "code" (tylko gdy nadal used == False)
@@ -738,7 +738,7 @@ def verify_key():
         )
 
         if not update_res.data:
-            flash("Ten klucz został właśnie wykorzystany.", "error")
+            flash("Ten kod został właśnie wykorzystany.", "error")
             return redirect(url_for("index"))
 
         # 3. Przekierowanie PRG na link APK
@@ -746,7 +746,7 @@ def verify_key():
 
     except Exception as exc:
         app.logger.exception("Błąd weryfikacji klucza w Supabase: %s", exc)
-        flash("Wystąpił błąd weryfikacji. Spróbuj ponownie za chwilę.", "error")
+        flash("Nie udało się sprawdzić kodu. Spróbuj ponownie za chwilę.", "error")
         return redirect(url_for("index"))
 
 
