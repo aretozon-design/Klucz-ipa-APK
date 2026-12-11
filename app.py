@@ -22,7 +22,7 @@ app.secret_key = (os.environ.get("SECRET_KEY") or "").strip() or os.urandom(32)
 # Kluczowe na Renderze: odczytuje prawdziwe IP klienta z nagłówka X-Forwarded-For
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-# Konfiguracja Supabase i linku do pliku APK (z zapasowym fallbackiem na IPA_DOWNLOAD_URL)
+# Konfiguracja Supabase i linku do pliku APK
 SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip()
 SUPABASE_KEY = (
     os.environ.get("SUPABASE_SECRET_KEY")
